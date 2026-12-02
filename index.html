@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tùy Chỉnh Màu & Tem Xe Air Blade</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f2f5;
+            color: #333;
+        }
+
+        h1 { margin: 0 0 5px; color: #1a73e8; font-size: 1.6rem; }
+        p.subtitle { margin: 0 0 20px; color: #666; font-size: 0.9rem; }
+
+        .container {
+            display: flex;
+            gap: 28px;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            align-items: flex-start;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 1120px;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 620px;
+            max-width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+            user-select: none;
+        }
+
+        canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+            touch-action: none;
+        }
+
+        .controls-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 330px;
+            max-width: 100%;
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #1a73e8;
+            font-weight: 700;
+            margin: 4px 0 0;
+            border-bottom: 1px solid #e8eef5;
+            padding-bottom: 5px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            border: 1px solid #eef0f2;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background-color: #fcfdfe;
+        }
+
+        .control-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            font-size: 0.88rem;
+            color: #444;
+        }
+
+        .picker-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 0 0 2px #ddd;
+            cursor: pointer;
+            overflow: hidden;
+            position: relative;
+            flex-shrink: 0;
+        }
+        
+        .color-circle input[type="color"] {
+            width: 200%;
+            height: 200%;
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            border: none;
+            cursor: pointer;
+        }
+
+        .hex-input {
+            font-family: monospace;
+            background: #fff;
+            padding: 5px 8px;
+            border-radius: 5px;
+            font-size: 0.84rem;
+            color: #333;
+            border: 1px solid #cfd7e3;
+            width: 82px;
+            text-transform: uppercase;
+            transition: border-color 0.2s;
+        }
+        .hex-input:focus {
+            outline: none;
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.15);
+        }
+        .hex-input.invalid {
+            border-color: #d93025;
+            background: #fff8f8;
+        }
+
+        .opacity-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: #666;
+        }
+        .opacity-row input[type="range"] {
+            flex: 1;
+            cursor: pointer;
+        }
+        .opacity-val {
+            font-family: monospace;
+            width: 38px;
+            text-align: right;
+            color: #444;
+            font-weight: 600;
+        }
+
+        /* Khu vực quản lý ảnh chèn / sticker */
+        .sticker-box {
+            border: 1px dashed #b8c7dc;
+            background: #f8fbff;
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .upload-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: #e8f0fe;
+            color: #1a73e8;
+            font-weight: 600;
+            font-size: 0.86rem;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .upload-label:hover { background: #d2e3fc; }
+        #sticker-input { display: none; }
+
+        .sticker-tools {
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            padding-top: 6px;
+            border-top: 1px solid #e0e8f5;
+        }
+        .sticker-tools.active { display: flex; }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.82rem;
+            color: #555;
+        }
+        .slider-row input[type="range"] { flex: 1; cursor: pointer; }
+
+        .sticker-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn-sm {
+            flex: 1;
+            padding: 7px 6px;
+            font-size: 0.78rem;
+            border-radius: 5px;
+            border: 1px solid #d0d7de;
+            background: #fff;
+            color: #333;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .btn-sm:hover { background: #f3f4f6; }
+        .btn-sm.danger { color: #d93025; border-color: #f5c2c7; background: #fff8f8; }
+        .btn-sm.danger:hover { background: #ffeaea; }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 4px;
+        }
+        
+        button.main-btn {
+            flex: 1;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.88rem;
+            transition: all 0.2s;
+        }
+
+        #reset-btn { background-color: #6c757d; color: white; }
+        #reset-btn:hover { background-color: #5a6268; }
+
+        #download-btn { background-color: #1a73e8; color: white; }
+        #download-btn:hover { background-color: #1557b0; }
+
+        .note {
+            font-size: 0.78rem;
+            color: #777;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Tùy Chỉnh Màu & Tem Xe Air Blade</h1>
+    <p class="subtitle">Nhập mã HEX • Chỉnh độ trong suốt • Chèn logo/tem tự do</p>
+
+    <div class="container">
+        <div class="canvas-wrapper">
+            <canvas id="bike-canvas"></canvas>
+        </div>
+
+        <div class="controls-container">
+            <div class="section-title">1. Đổi màu & Độ trong suốt 3 vùng sơn</div>
+
+            <!-- Vùng 1 -->
+            <div class="control-group">
+                <div class="control-top">
+                    <label>Ốp đầu nhỏ:</label>
+                    <div class="picker-wrapper">
+                        <div class="color-circle" id="circle-1" style="background-color: #1a73e8;">
+                            <input type="color" id="picker-1" value="#1a73e8">
+                        </div>
+                        <input type="text" class="hex-input" id="hex-1" value="#1A73E8" maxlength="7" placeholder="#000000">
+                    </div>
+                </div>
+                <div class="opacity-row">
+                    <span>Độ đậm màu:</span>
+                    <input type="range" id="alpha-1" min="0" max="1" step="0.01" value="1">
+                    <span class="opacity-val" id="alpha-val-1">100%</span>
+                </div>
+            </div>
+
+            <!-- Vùng 2 -->
+            <div class="control-group">
+                <div class="control-top">
+                    <label>Ốp mặt nạ giữa:</label>
+                    <div class="picker-wrapper">
+                        <div class="color-circle" id="circle-2" style="background-color: #ff9900;">
+                            <input type="color" id="picker-2" value="#ff9900">
+                        </div>
+                        <input type="text" class="hex-input" id="hex-2" value="#FF9900" maxlength="7" placeholder="#000000">
+                    </div>
+                </div>
+                <div class="opacity-row">
+                    <span>Độ đậm màu:</span>
+                    <input type="range" id="alpha-2" min="0" max="1" step="0.01" value="1">
+                    <span class="opacity-val" id="alpha-val-2">100%</span>
+                </div>
+            </div>
+
+            <!-- Vùng 3 -->
+            <div class="control-group">
+                <div class="control-top">
+                    <label>Ốp sườn nhỏ:</label>
+                    <div class="picker-wrapper">
+                        <div class="color-circle" id="circle-3" style="background-color: #2ecc71;">
+                            <input type="color" id="picker-3" value="#2ecc71">
+                        </div>
+                        <input type="text" class="hex-input" id="hex-3" value="#2ECC71" maxlength="7" placeholder="#000000">
+                    </div>
+                </div>
+                <div class="opacity-row">
+                    <span>Độ đậm màu:</span>
+                    <input type="range" id="alpha-3" min="0" max="1" step="0.01" value="1">
+                    <span class="opacity-val" id="alpha-val-3">100%</span>
+                </div>
+            </div>
+
+            <div class="section-title">2. Chèn ảnh / Tem trang trí</div>
+
+            <div class="sticker-box">
+                <label class="upload-label" for="sticker-input">
+                    + Thêm ảnh / Tem từ máy (hỗ trợ nhiều ảnh)
+                </label>
+                <input type="file" id="sticker-input" accept="image/*" multiple>
+
+                <div class="sticker-tools" id="sticker-tools">
+                    <div class="slider-row">
+                        <span>Độ rõ tem (Opacity):</span>
+                        <input type="range" id="sticker-opacity" min="0.05" max="1" step="0.01" value="1">
+                        <span class="opacity-val" id="sticker-opacity-val">100%</span>
+                    </div>
+                    <div class="sticker-actions">
+                        <button type="button" class="btn-sm" id="flip-h-btn">Lật ngang</button>
+                        <button type="button" class="btn-sm" id="bring-front-btn">Lên trên</button>
+                        <button type="button" class="btn-sm danger" id="delete-sticker-btn">Xóa ảnh</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="main-btn" id="reset-btn">Màu Đỏ Gốc</button>
+                <button class="main-btn" id="download-btn">Tải Ảnh Xuống</button>
+            </div>
+            <div class="note">
+                • Gõ trực tiếp mã HEX (VD: <code>#000000</code>, <code>#FFFFFF</code>) hoặc chọn trên vòng tròn.<br>
+                • Đặt file ảnh gốc <b>image_0.png</b> cùng thư mục.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('bike-canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+        const baseImg = new Image();
+        baseImg.src = 'image_0.png';
+
+        let width = 800, height = 600;
+        let origData = null;
+        let coloredBikeCanvas = document.createElement('canvas');
+        let coloredBikeCtx = coloredBikeCanvas.getContext('2d');
+        let regionMap, weightMap;
+
+        let stickers = [];
+        let selectedSticker = null;
+        let dragMode = null;
+        let dragStart = { x: 0, y: 0, origX: 0, origY: 0, origW: 0, origH: 0, origAngle: 0 };
+
+        baseImg.onload = () => {
+            width = baseImg.width;
+            height = baseImg.height;
+            canvas.width = width;
+            canvas.height = height;
+            coloredBikeCanvas.width = width;
+            coloredBikeCanvas.height = height;
+
+            ctx.drawImage(baseImg, 0, 0, width, height);
+            origData = ctx.getImageData(0, 0, width, height);
+
+            analyzeImage();
+            updateBikeColors();
+            renderScene();
+        };
+
+        // --- CHUYỂN ĐỔI KHÔNG GIAN MÀU ---
+        function rgbToHsl(r, g, b) {
+            r /= 255; g /= 255; b /= 255;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            let h, s, l = (max + min) / 2;
+            if (max === min) {
+                h = s = 0;
+            } else {
+                const d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                switch (max) {
+                    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                    case g: h = (b - r) / d + 2; break;
+                    case b: h = (r - g) / d + 4; break;
+                }
+                h /= 6;
+            }
+            return [h, s, l];
+        }
+
+        function hslToRgb(h, s, l) {
+            let r, g, b;
+            if (s === 0) {
+                r = g = b = l;
+            } else {
+                const hue2rgb = (p, q, t) => {
+                    if (t < 0) t += 1;
+                    if (t > 1) t -= 1;
+                    if (t < 1/6) return p + (q - p) * 6 * t;
+                    if (t < 1/2) return q;
+                    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                    return p;
+                };
+                const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                const p = 2 * l - q;
+                r = hue2rgb(p, q, h + 1/3);
+                g = hue2rgb(p, q, h);
+                b = hue2rgb(p, q, h - 1/3);
+            }
+            return [r * 255, g * 255, b * 255];
+        }
+
+        function analyzeImage() {
+            const totalPixels = width * height;
+            regionMap = new Uint8Array(totalPixels);
+            weightMap = new Float32Array(totalPixels);
+            const pixels = origData.data;
+
+            for (let i = 0; i < totalPixels; i++) {
+                const idx = i * 4;
+                const r = pixels[idx], g = pixels[idx + 1], b = pixels[idx + 2];
+                const x = i % width, y = Math.floor(i / width);
+
+                let region = 0;
+                if (y > height * 0.14 && y < height * 0.28 && x > width * 0.52 && x < width * 0.68) region = 1;
+                else if (y >= height * 0.28 && y < height * 0.43 && x > width * 0.58 && x < width * 0.77) region = 2;
+                else if (y > height * 0.55 && y < height * 0.76 && x > width * 0.27 && x < width * 0.40) region = 3;
+
+                if (region > 0) {
+                    const redness = r - Math.max(g, b);
+                    if (redness > 12) {
+                        regionMap[i] = region;
+                        weightMap[i] = Math.min(1, (redness - 12) / 33);
+                    }
+                }
+            }
+        }
+
+        // Chuẩn hóa chuỗi HEX nhập tay (hỗ trợ #RGB và #RRGGBB, có hoặc không dấu #)
+        function normalizeHex(val) {
+            let clean = val.trim().replace(/^#/, '');
+            if (/^[0-9A-Fa-f]{3}$/.test(clean)) {
+                clean = clean.split('').map(c => c + c).join('');
+            }
+            if (/^[0-9A-Fa-f]{6}$/.test(clean)) {
+                return '#' + clean.toUpperCase();
+            }
+            return null;
+        }
+
+        function hexToHsl(hex) {
+            const num = parseInt(hex.slice(1), 16);
+            return rgbToHsl((num >> 16) & 255, (num >> 8) & 255, num & 255);
+        }
+
+        function updateBikeColors() {
+            if (!origData) return;
+
+            const targetHsls = [null];
+            const alphas = [0];
+
+            for (let idx = 1; idx <= 3; idx++) {
+                const picker = document.getElementById(`picker-${idx}`);
+                const alphaSlider = document.getElementById(`alpha-${idx}`);
+                const alphaLabel = document.getElementById(`alpha-val-${idx}`);
+
+                const alphaVal = parseFloat(alphaSlider.value);
+                alphaLabel.textContent = Math.round(alphaVal * 100) + '%';
+
+                targetHsls.push(hexToHsl(picker.value));
+                alphas.push(alphaVal);
+            }
+
+            const output = coloredBikeCtx.createImageData(width, height);
+            const outData = output.data;
+            const srcData = origData.data;
+            const totalPixels = width * height;
+
+            for (let i = 0; i < totalPixels; i++) {
+                const idx = i * 4;
+                const region = regionMap[i];
+                const effectiveWeight = weightMap[i] * (region > 0 ? alphas[region] : 0);
+                const origR = srcData[idx], origG = srcData[idx + 1], origB = srcData[idx + 2];
+
+                if (region === 0 || effectiveWeight <= 0) {
+                    outData[idx] = origR; outData[idx + 1] = origG; outData[idx + 2] = origB; outData[idx + 3] = 255;
+                } else {
+                    const [origH, origS, origL] = rgbToHsl(origR, origG, origB);
+                    const [targetH, targetS, targetL] = targetHsls[region];
+                    const newL = Math.max(0, Math.min(1, origL * (targetL / 0.42)));
+                    const newS = targetS * Math.min(1, origS / 0.65);
+                    const [newR, newG, newB] = hslToRgb(targetH, newS, newL);
+
+                    outData[idx]     = origR * (1 - effectiveWeight) + newR * effectiveWeight;
+                    outData[idx + 1] = origG * (1 - effectiveWeight) + newG * effectiveWeight;
+                    outData[idx + 2] = origB * (1 - effectiveWeight) + newB * effectiveWeight;
+                    outData[idx + 3] = 255;
+                }
+            }
+            coloredBikeCtx.putImageData(output, 0, 0);
+            renderScene();
+        }
+
+        // Gắn sự kiện đồng bộ giữa Color Picker, Ô nhập mã HEX và Thanh độ đậm
+        [1, 2, 3].forEach(idx => {
+            const picker = document.getElementById(`picker-${idx}`);
+            const hexInput = document.getElementById(`hex-${idx}`);
+            const circle = document.getElementById(`circle-${idx}`);
+            const alphaSlider = document.getElementById(`alpha-${idx}`);
+
+            // Khi kéo chọn trên vòng tròn màu -> cập nhật ô text HEX
+            picker.addEventListener('input', () => {
+                const upper = picker.value.toUpperCase();
+                hexInput.value = upper;
+                hexInput.classList.remove('invalid');
+                circle.style.backgroundColor = upper;
+                updateBikeColors();
+            });
+
+            // Khi gõ/dán mã màu vào ô text -> cập nhật vòng tròn màu
+            hexInput.addEventListener('input', () => {
+                const validHex = normalizeHex(hexInput.value);
+                if (validHex) {
+                    hexInput.classList.remove('invalid');
+                    picker.value = validHex.toLowerCase();
+                    circle.style.backgroundColor = validHex;
+                    updateBikeColors();
+                } else {
+                    hexInput.classList.add('invalid');
+                }
+            });
+
+            // Chuẩn hóa lại hiển thị ô text khi rời chuột khỏi ô nhập
+            hexInput.addEventListener('blur', () => {
+                const validHex = normalizeHex(hexInput.value);
+                if (validHex) {
+                    hexInput.value = validHex;
+                    hexInput.classList.remove('invalid');
+                } else {
+                    hexInput.value = picker.value.toUpperCase();
+                    hexInput.classList.remove('invalid');
+                }
+            });
+
+            // Khi kéo thanh độ đậm/trong suốt
+            alphaSlider.addEventListener('input', updateBikeColors);
+        });
+
+        // Nút đặt lại mặc định
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            [1, 2, 3].forEach(idx => {
+                const picker = document.getElementById(`picker-${idx}`);
+                const hexInput = document.getElementById(`hex-${idx}`);
+                const circle = document.getElementById(`circle-${idx}`);
+                const alphaSlider = document.getElementById(`alpha-${idx}`);
+
+                picker.value = '#b81d24';
+                hexInput.value = '#B81D24';
+                hexInput.classList.remove('invalid');
+                circle.style.backgroundColor = '#B81D24';
+                alphaSlider.value = 1;
+            });
+            updateBikeColors();
+        });
+
+        // --- PHẦN 2: CHÈN, DI CHUYỂN, XOAY & CHỈNH ĐỘ TRONG SUỐT ẢNH TEM ---
+        document.getElementById('sticker-input').addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            files.forEach((file, idx) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxDim = Math.min(width, height) * 0.25;
+                        const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+                        const newSticker = {
+                            img,
+                            x: width * 0.45 + idx * 20,
+                            y: height * 0.45 + idx * 20,
+                            w: img.width * scale,
+                            h: img.height * scale,
+                            angle: 0,
+                            opacity: 1,
+                            flipX: 1
+                        };
+                        stickers.push(newSticker);
+                        selectSticker(newSticker);
+                        renderScene();
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+            e.target.value = '';
+        });
+
+        function selectSticker(st) {
+            selectedSticker = st;
+            const tools = document.getElementById('sticker-tools');
+            if (st) {
+                tools.classList.add('active');
+                document.getElementById('sticker-opacity').value = st.opacity;
+                document.getElementById('sticker-opacity-val').textContent = Math.round(st.opacity * 100) + '%';
+            } else {
+                tools.classList.remove('active');
+            }
+        }
+
+        document.getElementById('sticker-opacity').addEventListener('input', (e) => {
+            if (!selectedSticker) return;
+            selectedSticker.opacity = parseFloat(e.target.value);
+            document.getElementById('sticker-opacity-val').textContent = Math.round(selectedSticker.opacity * 100) + '%';
+            renderScene();
+        });
+
+        document.getElementById('flip-h-btn').addEventListener('click', () => {
+            if (!selectedSticker) return;
+            selectedSticker.flipX *= -1;
+            renderScene();
+        });
+
+        document.getElementById('bring-front-btn').addEventListener('click', () => {
+            if (!selectedSticker) return;
+            stickers = stickers.filter(s => s !== selectedSticker);
+            stickers.push(selectedSticker);
+            renderScene();
+        });
+
+        document.getElementById('delete-sticker-btn').addEventListener('click', () => {
+            if (!selectedSticker) return;
+            stickers = stickers.filter(s => s !== selectedSticker);
+            selectSticker(null);
+            renderScene();
+        });
+
+        function renderScene(hideHandles = false) {
+            ctx.clearRect(0, 0, width, height);
+            ctx.drawImage(coloredBikeCanvas, 0, 0);
+
+            stickers.forEach(st => {
+                ctx.save();
+                ctx.translate(st.x, st.y);
+                ctx.rotate(st.angle);
+                ctx.globalAlpha = st.opacity;
+
+                ctx.save();
+                ctx.scale(st.flipX, 1);
+                ctx.drawImage(st.img, -st.w / 2, -st.h / 2, st.w, st.h);
+                ctx.restore();
+
+                if (!hideHandles && st === selectedSticker) {
+                    ctx.globalAlpha = 1;
+                    ctx.strokeStyle = '#1a73e8';
+                    ctx.lineWidth = Math.max(1.5, width / 400);
+                    ctx.setLineDash([5, 4]);
+                    ctx.strokeRect(-st.w / 2, -st.h / 2, st.w, st.h);
+                    ctx.setLineDash([]);
+
+                    const handleR = Math.max(7, width / 95);
+                    const rotOffset = Math.max(24, width / 28);
+
+                    ctx.beginPath();
+                    ctx.moveTo(0, -st.h / 2);
+                    ctx.lineTo(0, -st.h / 2 - rotOffset);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#2ecc71';
+                    ctx.beginPath();
+                    ctx.arc(0, -st.h / 2 - rotOffset, handleR, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#1a73e8';
+                    ctx.beginPath();
+                    ctx.arc(st.w / 2, st.h / 2, handleR, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            });
+        }
+
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: (clientX - rect.left) * (width / rect.width),
+                y: (clientY - rect.top) * (height / rect.height)
+            };
+        }
+
+        function toLocalCoords(st, px, py) {
+            const dx = px - st.x;
+            const dy = py - st.y;
+            const cos = Math.cos(-st.angle);
+            const sin = Math.sin(-st.angle);
+            return {
+                x: dx * cos - dy * sin,
+                y: dx * sin + dy * cos
+            };
+        }
+
+        function handlePointerDown(e) {
+            const pos = getCanvasCoords(e);
+            const handleR = Math.max(12, width / 65);
+            const rotOffset = Math.max(24, width / 28);
+
+            if (selectedSticker) {
+                const local = toLocalCoords(selectedSticker, pos.x, pos.y);
+                if (Math.hypot(local.x, local.y - (-selectedSticker.h / 2 - rotOffset)) <= handleR) {
+                    dragMode = 'rotate';
+                    return;
+                }
+                if (Math.hypot(local.x - selectedSticker.w / 2, local.y - selectedSticker.h / 2) <= handleR) {
+                    dragMode = 'resize';
+                    dragStart = {
+                        x: pos.x, y: pos.y,
+                        origW: selectedSticker.w, origH: selectedSticker.h
+                    };
+                    return;
+                }
+            }
+
+            for (let i = stickers.length - 1; i >= 0; i--) {
+                const st = stickers[i];
+                const local = toLocalCoords(st, pos.x, pos.y);
+                if (Math.abs(local.x) <= st.w / 2 && Math.abs(local.y) <= st.h / 2) {
+                    selectSticker(st);
+                    dragMode = 'move';
+                    dragStart = { x: pos.x, y: pos.y, origX: st.x, origY: st.y };
+                    renderScene();
+                    return;
+                }
+            }
+
+            selectSticker(null);
+            renderScene();
+        }
+
+        function handlePointerMove(e) {
+            if (!dragMode || !selectedSticker) return;
+            e.preventDefault();
+            const pos = getCanvasCoords(e);
+
+            if (dragMode === 'move') {
+                selectedSticker.x = dragStart.origX + (pos.x - dragStart.x);
+                selectedSticker.y = dragStart.origY + (pos.y - dragStart.y);
+            } else if (dragMode === 'rotate') {
+                selectedSticker.angle = Math.atan2(pos.y - selectedSticker.y, pos.x - selectedSticker.x) + Math.PI / 2;
+            } else if (dragMode === 'resize') {
+                const local = toLocalCoords(selectedSticker, pos.x, pos.y);
+                const ratio = dragStart.origW / dragStart.origH;
+                const newW = Math.max(24, local.x * 2);
+                selectedSticker.w = newW;
+                selectedSticker.h = newW / ratio;
+            }
+
+            renderScene();
+        }
+
+        function handlePointerUp() {
+            dragMode = null;
+        }
+
+        canvas.addEventListener('mousedown', handlePointerDown);
+        window.addEventListener('mousemove', handlePointerMove);
+        window.addEventListener('mouseup', handlePointerUp);
+
+        canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+        window.addEventListener('touchmove', handlePointerMove, { passive: false });
+        window.addEventListener('touchend', handlePointerUp);
+
+        window.addEventListener('keydown', (e) => {
+            if ((e.key === 'Delete' || e.key === 'Backspace') && selectedSticker && document.activeElement.tagName !== 'INPUT') {
+                stickers = stickers.filter(s => s !== selectedSticker);
+                selectSticker(null);
+                renderScene();
+            }
+        });
+
+        document.getElementById('download-btn').addEventListener('click', () => {
+            renderScene(true);
+            const link = document.createElement('a');
+            link.download = 'airblade-custom-tem.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            renderScene(false);
+        });
+    </script>
+</body>
+</html>
